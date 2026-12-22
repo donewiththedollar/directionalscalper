@@ -361,7 +361,7 @@ def _handle_input(console: Console, state: UIState, key: str, live: Live) -> Non
         state.cmd_buffer = state.cmd_buffer[:-1]
         return
     if key == ":" and not state.cmd_buffer:
-        return  # compat shim, like mantis
+        return  # compat shim
     if key == "":  # ctrl-c
         state.should_quit = True
         return

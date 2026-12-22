@@ -1,6 +1,6 @@
 """Mutating operations for the DS Bridge TUI.
 
-Philosophy (mirrors mantis): the TUI is read-only over all trading state.
+The TUI is read-only over all trading state.
 The ONLY writes here are stopping a bot process — and callers MUST pass
 through a confirm prompt (app.py::_confirm) before invoking these.
 

@@ -15,7 +15,7 @@ from rate_limit import RateLimit
 logging = Logger(logger_name="BlofinExchange", filename="BlofinExchange.log", stream=True)
 
 class BlofinExchange(Exchange):
-    # Default broker/affiliate code credited on order flow (mantis convention).
+    # Default broker/affiliate code credited on order flow.
     DEFAULT_BROKER_ID = "cc84bbde7d4b8a8c"
 
     def __init__(self, api_key, secret_key, passphrase=None, market_type='swap', broker_id=None):

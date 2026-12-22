@@ -1,6 +1,4 @@
-"""Symbol canonicalization, mirroring the conventions used in production by
-mantis-mainacct (strategies/ema_cascade_scalper/state.py::canonical_symbol,
-core/market_data/blofin_stream.py::normalize_symbol).
+"""Symbol canonicalization.
 
 Conventions:
 - Every venue has an explicit canonical form; there is no single silent
@@ -8,7 +6,7 @@ Conventions:
 - Internal/canonical form is uppercase ``BASEQUOTE`` (e.g. ``BTCUSDT``).
 - BloFin instrument IDs are uppercase ``BASE-USDT``.
 - Malformed input raises ``ValueError`` instead of being passed through
-  silently — fail fast, as in mantis.
+  silently — fail fast.
 
 Note on case: Bybit linear and BloFin instrument identifiers are uppercase by
 definition, so these helpers collapse case deliberately. If support is added

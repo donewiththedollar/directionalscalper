@@ -49,8 +49,7 @@ def test_example_config_and_account_merge():
 
 
 def test_standardize_symbol():
-    """Entry-point helper delegates to core.symbols (mantis convention:
-    uppercase BASEQUOTE, strict validation)."""
+    """Entry-point helper delegates to core.symbols (uppercase BASEQUOTE, strict validation)."""
     from multi_bot_aio import standardize_symbol
 
     assert standardize_symbol("BTC/USDT") == "BTCUSDT"

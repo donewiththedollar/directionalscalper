@@ -115,7 +115,7 @@ class Exchange:
                 'defaultType': self.market_type,
                 'adjustForTimeDifference': True,
             }
-            # Broker/affiliate code attached to orders (mantis convention:
+            # Broker/affiliate code attached to orders (
             # ccxt blofin option 'brokerId'); None or the placeholder disables it.
             if self.broker_id and self.broker_id != 'YOUR_BROKER_ID':
                 exchange_params['options']['brokerId'] = self.broker_id
