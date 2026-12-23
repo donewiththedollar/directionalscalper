@@ -11,15 +11,18 @@ the bot does. `--balance 500 --blofin` shows what a small account would have don
 
 import argparse
 import json
+import sys
 import time
 from datetime import UTC, datetime
 from pathlib import Path
 
 import numpy as np
 
-from directionalscalper.backtest import MINUTE_MS, Backtest, Costs, Listing
-from directionalscalper.orders import Venue
-from directionalscalper.settings import load
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+from directionalscalper.backtest import MINUTE_MS, Backtest, Costs, Listing  # noqa: E402
+from directionalscalper.orders import Venue  # noqa: E402
+from directionalscalper.settings import load  # noqa: E402
 
 DAY = 1440
 ROOT = Path(__file__).resolve().parents[1]
