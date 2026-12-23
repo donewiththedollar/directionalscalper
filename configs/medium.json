@@ -1,0 +1,78 @@
+{
+  "exchange": "blofin",
+  "maker_fee": 0.0002,
+  "symbols": [
+    "AAVE-USDT", "ADA-USDT", "ALGO-USDT", "APT-USDT", "ARB-USDT", "ASTER-USDT",
+    "AVAX-USDT", "BCH-USDT", "BNB-USDT", "BTC-USDT", "DOGE-USDT", "DOT-USDT",
+    "ENA-USDT", "ETC-USDT", "ETH-USDT", "FIL-USDT", "HBAR-USDT", "HYPE-USDT",
+    "INJ-USDT", "LINK-USDT", "LTC-USDT", "MORPHO-USDT", "NEAR-USDT", "ONDO-USDT",
+    "POL-USDT", "QNT-USDT", "SOL-USDT", "SUI-USDT", "TAO-USDT", "TRX-USDT",
+    "UNI-USDT", "WLD-USDT", "XLM-USDT", "XMR-USDT", "XRP-USDT", "ZEC-USDT"
+  ],
+  "strategy": {
+    "total_exposure": 1.05,
+    "slots": 10,
+    "extra_per_coin": 0.3902516,
+    "minute_range_span": 332.33425,
+    "hour_range_span": 1231.9444,
+    "entry": {
+      "first_size": 0.0065790849,
+      "add_multiplier": 1.1435702,
+      "fast_span": 753.94095,
+      "slow_span": 1383.6871,
+      "below_average": 0.0036007123,
+      "drop": {
+        "base": 0.035553915,
+        "per_exposure": 0.08413395,
+        "per_hour_range": 0.21031652,
+        "per_minute_range": 0.50293557
+      },
+      "bounce": {
+        "base": 0.00065935141,
+        "per_exposure": 0.00028970623,
+        "per_hour_range": 0.019317319,
+        "per_minute_range": 0.036469199
+      }
+    },
+    "exit": {
+      "size": 0.82743243,
+      "rise": {
+        "base": -0.002969413,
+        "per_exposure": -0.00042468541,
+        "per_hour_range": 0.35403038,
+        "per_minute_range": 6.3638757
+      },
+      "pullback": {
+        "base": 0.0078826483,
+        "per_exposure": 0.0,
+        "per_hour_range": 0.11714193,
+        "per_minute_range": 0.30853068
+      }
+    },
+    "wait": {
+      "base": 2.6510446,
+      "min": 1.0,
+      "max": 360.0,
+      "per_exposure": 15.471979,
+      "per_downtrend": 12.430166
+    },
+    "pick": {
+      "volume": 0.030322876262521534,
+      "readiness": 0.2507558664120906,
+      "range": 0.37884053117342475,
+      "calm": 0.3400807261519631,
+      "volume_span": 575.61706,
+      "range_span": 2409.4896,
+      "direction_span": 2048.5569,
+      "margin": 0.02
+    },
+    "unstick": {
+      "loss_budget": 0.0044512679,
+      "above_exposure": 0.45552533,
+      "fast_span": 286.95597,
+      "slow_span": 1929.9828,
+      "from_average": -0.031389495,
+      "memory_span": 97179.612
+    }
+  }
+}

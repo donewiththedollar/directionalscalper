@@ -147,3 +147,6 @@ old_bot.py
 # Project runtime artifacts
 logs/*.log*
 data/cache/
+
+# downloaded candles and bot state
+data/
