@@ -16,12 +16,15 @@ from .exchange import CheckFailed, Exchange, KeyRefused, Resting, Trade, Wanted,
 from .orders import Position, Venue
 
 PREFIX = "dscalper"  # BloFin allows only letters and digits in an order id
-BROKER_ID = "cc84bbde7d4b8a8c"  # this project's broker code, on every live order
-# 152011: "Transaction API Key does not support brokerId". 152013: the key is bound to another one.
+# The code of BloFin's CCXT application, the one ccxt itself uses. A key made for an application
+# only takes orders with that application's code, and users of this bot make their key for CCXT.
+BROKER_ID = "ec6dd3a7dd982d0b"
+# 152011: an API Transaction key, which takes no code. 152013: a key made for another application.
 WRONG_KEY = ("152011", "152013")
 RIGHT_KEY = (
     "Create a new key on BloFin: choose 'Connect to Third-Party Applications', not 'API "
-    "Transaction', and pick this project's application. Then start the bot again with that key."
+    "Transaction', and pick CCXT. Do not pick Quantum Void Labs, those keys only work on "
+    "voidx.trade. Then start the bot again with that key."
 )
 REFERRAL_CODE = "quantumvoidlabs"  # live trading needs an account opened with this code
 REFERRAL_LINK = f"https://partner.blofin.com/d/{REFERRAL_CODE}"

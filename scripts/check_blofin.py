@@ -1,5 +1,8 @@
 """Show what BloFin says about your API key and account. Reads only, and never sends an order.
 
+The bot needs a key made with "Connect to Third-Party Applications" and CCXT picked. Do not pick
+Quantum Void Labs, those keys only work on voidx.trade. This check cannot see which one you picked.
+
 BLOFIN_KEY=... BLOFIN_SECRET=... BLOFIN_PASSPHRASE=... python scripts/check_blofin.py
 """
 
@@ -23,7 +26,9 @@ def main() -> None:
         facts = Blofin(*keys).key_facts()
     except CheckFailed as error:
         raise SystemExit(f"The check could not be completed: {error}") from None
-    kind = "Connect to Third-Party Applications" if facts.third_party else "API Transaction"
+    kind = "Connect to Third-Party Applications (the application has to be CCXT)"
+    if not facts.third_party:
+        kind = "API Transaction (choose Connect to Third-Party Applications and pick CCXT)"
     account = {None: "BloFin does not say", True: "sub-account", False: "main account"}
     referral = {"ours": REFERRAL_CODE, "empty": "empty", "other": "something else"}
     print(f"Key type:      {kind}")

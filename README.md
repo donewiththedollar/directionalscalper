@@ -121,11 +121,11 @@ Open your account through <https://partner.blofin.com/d/quantumvoidlabs>. Live t
 an account opened that way, the bot checks it when it starts, and the project earns a commission from
 it.
 
-Create an API key for **Connect to Third-Party Applications**, not *API Transaction*, and pick this
-project's application. BloFin refuses orders from any other key, and the bot tells you if yours is
-the wrong kind. Give it the **Read** and **Trade** permissions, not Transfer or Withdraw. BloFin
-gives you a key and a secret, and you choose a passphrase. Set the account to cross margin; the bot
-refuses to start on isolated margin and says which coin is the problem.
+Create an API key: choose **Connect to Third-Party Applications**, not *API Transaction*, and pick
+**CCXT**. Do not pick Quantum Void Labs, because those keys only work on voidx.trade. BloFin refuses
+this bot's orders from any other key. Give it the **Read** and **Trade** permissions, not Transfer or
+Withdraw. BloFin gives you a key and a secret, and you choose a passphrase. Set the account to cross
+margin; the bot refuses to start on isolated margin and says which coin is the problem.
 
 ```bash
 export BLOFIN_KEY=... BLOFIN_SECRET=... BLOFIN_PASSPHRASE=...
@@ -138,8 +138,8 @@ reads.
 
 If BloFin does not accept your key in demo trading, create one in its demo mode.
 
-Orders on BloFin and Bybit carry this project's broker code, which is built in. Only BloFin demo
-trading goes without it.
+Orders on BloFin carry CCXT's broker code, which is built in and has to match your key. Only demo
+trading goes without it. This project's own broker code is on Bybit orders only.
 
 ### Bybit
 
@@ -150,6 +150,8 @@ export BYBIT_KEY=... BYBIT_SECRET=...
 python -m directionalscalper --config configs/low.json --exchange bybit --demo --live   # testnet
 python -m directionalscalper --config configs/low.json --exchange bybit --live
 ```
+
+Orders on Bybit carry this project's broker code, which is built in.
 
 Bybit's smallest order is 5 USDT, so a small account holds fewer coins there than on BloFin.
 

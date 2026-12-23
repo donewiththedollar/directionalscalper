@@ -5,6 +5,7 @@ import logging
 import sys
 from decimal import Decimal
 
+import ccxt
 import pytest
 import requests
 
@@ -14,8 +15,8 @@ from directionalscalper.bybit import Bybit
 from directionalscalper.exchange import KeyRefused, Resting, Wanted
 from directionalscalper.live import Bot
 
-BLOFIN, BYBIT = "cc84bbde7d4b8a8c", "Nu000450"
-CCXT_CODES = ("CCXT", "ec6dd3a7dd982d0b")  # what ccxt sends when it is not told otherwise
+BLOFIN, BYBIT = "ec6dd3a7dd982d0b", "Nu000450"  # BloFin's CCXT application, and our own on Bybit
+NEVER = {"blofin": ("cc84bbde7d4b8a8c", BYBIT), "bybit": ("CCXT", BLOFIN)}
 BUY = Wanted("SOL-USDT", Decimal("1.5"), Decimal("57.1"))
 SELL = Wanted("SOL-USDT", Decimal("-1.5"), Decimal("60"))
 KEYS = {
@@ -73,7 +74,7 @@ def check(wire, name, count=2):
             assert request.url.endswith("/v5/order/create")
             assert request.headers["Referer"] == BYBIT
         everything = f"{request.url} {dict(request.headers)} {request.body}"
-        assert not any(code in everything for code in CCXT_CODES)
+        assert not any(code in everything for code in NEVER[name])
     assert {json.loads(r.body)["side"].lower() for r in wire.sent} == {"buy", "sell"}
 
 
@@ -117,13 +118,17 @@ def test_there_is_no_command_line_option_for_the_code(monkeypatch, capsys):
     assert "broker" not in capsys.readouterr().out.lower()
 
 
+def test_the_blofin_code_is_the_one_ccxt_uses():
+    assert ccxt.blofin().options["brokerId"] == BLOFIN
+
+
 def test_demo_trading(wire):
     blofin, bybit = ready(Blofin("k", "s", "p", True), False), ready(Bybit("k", "s", True), False)
     blofin.send(BUY)
     bybit.send(BUY)
     first, second = wire.sent
     assert first.url.startswith("https://demo-trading-openapi.blofin.com/")
-    assert "brokerId" not in json.loads(first.body)
+    assert "brokerId" not in json.loads(first.body) and "cc84bbde7d4b8a8c" not in str(first.body)
     assert second.url.startswith("https://api-testnet.bybit.com/")
     assert second.headers["Referer"] == BYBIT
 
@@ -149,6 +154,7 @@ def test_a_wrong_blofin_key_is_named_once_and_never_answered_without_the_code(wi
         bot._sync([BUY, SELL], [])
     assert len(caplog.records) == 1 and "\n" not in caplog.text.strip()
     assert "Create a new key" in caplog.text and "API Transaction" in caplog.text
+    assert "pick CCXT" in caplog.text and "Do not pick Quantum Void Labs" in caplog.text
     assert len(wire.sent) == 1 and json.loads(wire.sent[0].body)["brokerId"] == BLOFIN
 
 
