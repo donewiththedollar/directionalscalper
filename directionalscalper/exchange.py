@@ -80,6 +80,10 @@ def difference(wanted: list[Wanted], resting: list[Resting]) -> tuple[list[Resti
     return left, send
 
 
+class KeyRefused(Exception):
+    """The exchange will not take any order from this API key. The text says which key to make."""
+
+
 class Exchange(ABC):
     name: str
     candles_per_page: int

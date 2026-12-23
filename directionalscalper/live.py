@@ -22,7 +22,7 @@ from .averages import (
     Tracker,
     hour_ranges,
 )
-from .exchange import MINUTE_MS, Exchange, Resting, Trade, Wanted, difference
+from .exchange import MINUTE_MS, Exchange, KeyRefused, Resting, Trade, Wanted, difference
 from .fit import fits, lowest_balance, next_slots
 from .orders import Averages, Extremes, Position, Venue
 from .plan import CoinView, View, plan
@@ -315,14 +315,19 @@ class Bot:
         cancel, send = difference(wanted, resting)
         for order in cancel:
             self._try("cancel", self.exchange.cancel, order)
-        for request in send:
-            self._try("send", self.exchange.send, request)
+        try:
+            for request in send:
+                self._try("send", self.exchange.send, request)
+        except KeyRefused as error:  # every other order would be refused too
+            log.error("%s", error)
 
     def _try(self, what: str, call: Any, value: Any) -> None:
         """One refused order must not stop the others. The next minute tries again."""
         try:
             call(value)
             log.info("%s %s", what, value)
+        except KeyRefused:
+            raise
         except Exception as error:  # noqa: BLE001
             log.error("could not %s %s: %s", what, value, error)
 

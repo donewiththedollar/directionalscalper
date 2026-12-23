@@ -112,7 +112,9 @@ several minutes, because it first loads five weeks of candles for every coin.
 
 ### BloFin
 
-Create an API key with the **Read** and **Trade** permissions, not Transfer or Withdraw. BloFin
+Create an API key for **Connect to Third-Party Applications**, not *API Transaction*, and pick this
+project's application. BloFin refuses orders from any other key, and the bot tells you if that
+happens. Give it the **Read** and **Trade** permissions, not Transfer or Withdraw. BloFin
 gives you a key and a secret, and you choose a passphrase. Set the account to cross margin; the bot
 refuses to start on isolated margin and says which coin is the problem.
 
@@ -124,8 +126,8 @@ python -m directionalscalper --config configs/low.json --live
 
 If BloFin does not accept your key in demo trading, create one in its demo mode.
 
-Orders on BloFin carry this project's broker code. Set `BLOFIN_BROKER_ID` to use another one, or to
-`none` to send no code, for example when BloFin rejects orders with it.
+Orders on BloFin and Bybit carry this project's broker code, which is built in. Only BloFin demo
+trading goes without it.
 
 ### Bybit
 

@@ -13,6 +13,7 @@ from .exchange import MINUTE_MS, Exchange, Resting, Trade, Wanted, now_ms, plain
 from .orders import Position, Venue
 
 PREFIX = "ds-"
+BROKER_ID = "Nu000450"  # this project's broker code. ccxt sends it as the Referer of every POST
 LINEAR = {"category": "linear"}
 
 
@@ -36,6 +37,7 @@ class Bybit(Exchange):
 
         super().__init__()
         self.api = ccxt.bybit({"apiKey": key, "secret": secret, "enableRateLimit": True})
+        self.api.options["brokerId"] = BROKER_ID
         self.api.set_sandbox_mode(demo)
         self.hedged: dict[str, bool] = {}
 

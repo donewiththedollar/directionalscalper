@@ -6,17 +6,23 @@ every order has `positionSide: "net"` and a short is a negative size; in long/sh
 side is its own position, `positionSide: "long"`.
 """
 
-import os
 import time
 from dataclasses import dataclass
 from decimal import Decimal
 from typing import Any
 
-from .exchange import Exchange, Resting, Trade, Wanted, now_ms, plain
+from .exchange import Exchange, KeyRefused, Resting, Trade, Wanted, now_ms, plain
 from .orders import Position, Venue
 
 PREFIX = "dscalper"  # BloFin allows only letters and digits in an order id
-DEFAULT_BROKER_ID = "cc84bbde7d4b8a8c"
+BROKER_ID = "cc84bbde7d4b8a8c"  # this project's broker code, on every live order
+# 152011: "Transaction API Key does not support brokerId". 152013: the key is bound to another one.
+WRONG_KEY = ("152011", "152013")
+WRONG_KEY_HELP = (
+    "BloFin refuses orders from this API key ({}). Create a new key on BloFin: choose 'Connect to "
+    "Third-Party Applications', not 'API Transaction', and pick this project's application. "
+    "Then start the bot again with that key."
+)
 PAGE = 100
 REQUEST_GAP_MS = 130  # the limit is 500 requests a minute
 TRADE_GAP = 0.35  # seconds; the limit is 30 orders and cancels in ten seconds
@@ -60,8 +66,7 @@ class Blofin(Exchange):
             }
         )
         self.api.set_sandbox_mode(demo)
-        # Demo trading takes no broker code, and neither do keys made for direct API trading.
-        self.broker = "none" if demo else os.environ.get("BLOFIN_BROKER_ID", DEFAULT_BROKER_ID)
+        self.demo = demo
         self.contracts: dict[str, _Contract] = {}
         self.hedged: bool | None = None
         self.next_trade = 0.0
@@ -180,10 +185,10 @@ class Blofin(Exchange):
             found.append(Trade(r["tradeId"], r["instId"], when, qty, price, fee))
         return sorted(found, key=lambda t: (t.time_ms, int(t.trade_id)))
 
-    def _trade(self, call: Any, params: dict[str, Any]) -> None:
+    def _trade(self, call: Any, params: dict[str, Any]) -> Any:
         time.sleep(max(self.next_trade - time.monotonic(), 0.0))
         self.next_trade = time.monotonic() + TRADE_GAP
-        call(params)
+        return call(params)
 
     def send(self, want: Wanted) -> None:
         self._refuse_short(want.symbol)
@@ -201,9 +206,22 @@ class Blofin(Exchange):
             "reduceOnly": "true" if want.qty < 0 else "false",
             "clientOrderId": f"{PREFIX}{time.time_ns()}",
         }
-        if self.broker != "none":
-            request["brokerId"] = self.broker
-        self._trade(self.api.private_post_trade_order, request)
+        # BloFin's own client leaves the code out in demo trading. Whether demo would accept it
+        # is not known.
+        if not self.demo:
+            request["brokerId"] = BROKER_ID
+        try:
+            reply = self._trade(self.api.private_post_trade_order, request)
+            # A refusal can also sit inside a reply that is marked as successful.
+            rows = reply.get("data") or []
+            rows = rows if isinstance(rows, list) else [rows]
+            if any(row.get("code") not in (None, "", "0") for row in rows):
+                raise ValueError(f"BloFin refused the order: {reply}")
+        except Exception as error:
+            for code in WRONG_KEY:
+                if f"'{code}'" in str(error) or f'"{code}"' in str(error):
+                    raise KeyRefused(WRONG_KEY_HELP.format(code)) from error
+            raise
 
     def cancel(self, order: Resting) -> None:
         request = {"instId": order.symbol, "orderId": order.order_id}

@@ -4,7 +4,7 @@ from decimal import Decimal
 
 import pytest
 
-from directionalscalper.blofin import DEFAULT_BROKER_ID, Blofin, _Contract
+from directionalscalper.blofin import Blofin, _Contract
 from directionalscalper.bybit import Bybit
 from directionalscalper.exchange import Resting, Wanted, difference, on_step, plain
 from directionalscalper.orders import ADD, TAKE_PROFIT, Order, Position
@@ -49,6 +49,7 @@ def blofin(hedge=False, demo=False):
 
         def private_post_trade_order(self, request):
             self.sent.append(request)
+            return {"code": "0", "data": [{"orderId": "1", "code": "0"}]}
 
     exchange.api = Api()
     exchange.api.sent = []
@@ -87,8 +88,7 @@ def test_an_amount_that_is_not_whole_lots_is_never_sent(coins):
 
 
 @pytest.mark.parametrize(("hedge", "side"), [(True, "long"), (False, "net")])
-def test_blofin_orders_only_ever_touch_the_long_side(monkeypatch, hedge, side):
-    monkeypatch.delenv("BLOFIN_BROKER_ID", raising=False)
+def test_blofin_orders_only_ever_touch_the_long_side(hedge, side):
     exchange = blofin(hedge)
     exchange.send(exchange.wanted(Order(0, 0.0123, 87000.1, ADD), "BTC-USDT"))
     exchange.send(exchange.wanted(Order(0, -300_000.0, 4.1e-06, TAKE_PROFIT), "PEPE-USDT"))
@@ -98,27 +98,12 @@ def test_blofin_orders_only_ever_touch_the_long_side(monkeypatch, hedge, side):
     assert (buy["reduceOnly"], sell["reduceOnly"]) == ("false", "true")
     for request in (buy, sell):
         assert request["positionSide"] == side and request["marginMode"] == "cross"
-        assert request["orderType"] == "post_only" and request["brokerId"] == DEFAULT_BROKER_ID
+        assert request["orderType"] == "post_only"
 
 
-def test_the_broker_code_can_be_changed(monkeypatch):
-    monkeypatch.setenv("BLOFIN_BROKER_ID", "other")
-    exchange = blofin()
-    exchange.send(Wanted("SOL-USDT", D("1"), D("100")))
-    assert exchange.api.sent[0]["brokerId"] == "other"
-    monkeypatch.setenv("BLOFIN_BROKER_ID", "none")
-    exchange = blofin()
-    exchange.send(Wanted("SOL-USDT", D("1"), D("100")))
-    assert "brokerId" not in exchange.api.sent[0]
-
-
-def test_demo_trading_uses_its_own_address_and_no_broker_code(monkeypatch):
-    monkeypatch.delenv("BLOFIN_BROKER_ID", raising=False)
+def test_demo_trading_uses_its_own_address():
     assert Blofin(demo=True).api.urls["api"]["rest"] == "https://demo-trading-openapi.blofin.com"
     assert Blofin().api.urls["api"]["rest"] == "https://openapi.blofin.com"
-    exchange = blofin(demo=True)
-    exchange.send(Wanted("SOL-USDT", D("1"), D("100")))
-    assert "brokerId" not in exchange.api.sent[0]
 
 
 def blofin_position(side, size, symbol="SOL-USDT"):
