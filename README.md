@@ -5,6 +5,11 @@ default) and **Rebound Medium**. It is made for **BloFin**, and Bybit works too.
 a drop and a small bounce, adds in steps if the coin keeps falling, and sells after a rise and a
 small pullback. It holds up to ten coins at once, picked every minute from a list.
 
+**Live trading on BloFin only works with an account opened through this link:
+<https://partner.blofin.com/d/quantumvoidlabs>.** The bot checks this when it starts and does not
+trade otherwise. The project earns a commission from these accounts. Printing decisions, BloFin demo
+trading and Bybit work without it.
+
 Any balance and any coin list can run. **We recommend at least 1,000 USDT, and at least ten coins on
 medium.** In the backtest, 100 and 250 USDT lost money on one of the two coin lists, and medium with
 only five coins was wiped out once in six tries.
@@ -112,9 +117,13 @@ several minutes, because it first loads five weeks of candles for every coin.
 
 ### BloFin
 
+Open your account through <https://partner.blofin.com/d/quantumvoidlabs>. Live trading only works with
+an account opened that way, the bot checks it when it starts, and the project earns a commission from
+it.
+
 Create an API key for **Connect to Third-Party Applications**, not *API Transaction*, and pick this
-project's application. BloFin refuses orders from any other key, and the bot tells you if that
-happens. Give it the **Read** and **Trade** permissions, not Transfer or Withdraw. BloFin
+project's application. BloFin refuses orders from any other key, and the bot tells you if yours is
+the wrong kind. Give it the **Read** and **Trade** permissions, not Transfer or Withdraw. BloFin
 gives you a key and a secret, and you choose a passphrase. Set the account to cross margin; the bot
 refuses to start on isolated margin and says which coin is the problem.
 
@@ -123,6 +132,9 @@ export BLOFIN_KEY=... BLOFIN_SECRET=... BLOFIN_PASSPHRASE=...
 python -m directionalscalper --config configs/low.json --demo --live   # BloFin demo trading first
 python -m directionalscalper --config configs/low.json --live
 ```
+
+`python scripts/check_blofin.py` shows what the bot finds out about your key and account. It only
+reads.
 
 If BloFin does not accept your key in demo trading, create one in its demo mode.
 

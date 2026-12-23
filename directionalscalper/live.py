@@ -140,6 +140,8 @@ class Bot:
     def check(self) -> None:
         """Say how this account will be traded, or why it cannot be."""
         name, s = self.exchange.name, self.settings
+        if not self.dry and (refusal := self.exchange.refusal()):
+            raise NotStarted(refusal)
         venues, prices = self.exchange.venues(self.symbols), self.exchange.prices()
         for symbol in self.symbols:
             if symbol not in venues or symbol not in prices:

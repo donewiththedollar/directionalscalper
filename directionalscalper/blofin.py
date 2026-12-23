@@ -6,23 +6,25 @@ every order has `positionSide: "net"` and a short is a negative size; in long/sh
 side is its own position, `positionSide: "long"`.
 """
 
+import re
 import time
 from dataclasses import dataclass
 from decimal import Decimal
 from typing import Any
 
-from .exchange import Exchange, KeyRefused, Resting, Trade, Wanted, now_ms, plain
+from .exchange import CheckFailed, Exchange, KeyRefused, Resting, Trade, Wanted, now_ms, plain
 from .orders import Position, Venue
 
 PREFIX = "dscalper"  # BloFin allows only letters and digits in an order id
 BROKER_ID = "cc84bbde7d4b8a8c"  # this project's broker code, on every live order
 # 152011: "Transaction API Key does not support brokerId". 152013: the key is bound to another one.
 WRONG_KEY = ("152011", "152013")
-WRONG_KEY_HELP = (
-    "BloFin refuses orders from this API key ({}). Create a new key on BloFin: choose 'Connect to "
-    "Third-Party Applications', not 'API Transaction', and pick this project's application. "
-    "Then start the bot again with that key."
+RIGHT_KEY = (
+    "Create a new key on BloFin: choose 'Connect to Third-Party Applications', not 'API "
+    "Transaction', and pick this project's application. Then start the bot again with that key."
 )
+REFERRAL_CODE = "quantumvoidlabs"  # live trading needs an account opened with this code
+REFERRAL_LINK = f"https://partner.blofin.com/d/{REFERRAL_CODE}"
 PAGE = 100
 REQUEST_GAP_MS = 130  # the limit is 500 requests a minute
 TRADE_GAP = 0.35  # seconds; the limit is 30 orders and cancels in ten seconds
@@ -42,6 +44,31 @@ class _Contract:
         if size % self.lot or size < self.least:
             raise ValueError(f"{coins} coins are not a valid number of contracts")
         return size
+
+
+@dataclass(frozen=True, slots=True)
+class KeyFacts:
+    """What BloFin says about a key, without the uid or anybody's referral code."""
+
+    third_party: bool
+    sub_account: bool | None  # None: BloFin did not say
+    referral: str  # "ours", "empty" or "other"
+
+
+def _facts(reply: dict[str, Any]) -> KeyFacts:
+    row = reply.get("data")
+    if isinstance(row, list) and len(row) == 1:  # one object in BloFin's docs, a list in its tests
+        row = row[0]
+    if not isinstance(row, dict) or "referralCode" not in row:
+        raise CheckFailed("BloFin's answer has no referral code field")
+    kind = str(row.get("type"))
+    if kind not in ("1", "2"):
+        raise CheckFailed("BloFin's answer has an unknown key type")
+    code = str(row["referralCode"] or "").strip().casefold()
+    referral = {"": "empty", REFERRAL_CODE: "ours"}.get(code, "other")
+    parent = row.get("parentUid")
+    sub_account = None if parent in (None, "") else str(parent) != "0"
+    return KeyFacts(kind == "2", sub_account, referral)
 
 
 class Blofin(Exchange):
@@ -73,6 +100,38 @@ class Blofin(Exchange):
 
     def _data(self, call: Any, params: dict[str, Any]) -> Any:
         return self._read(call, params)["data"]
+
+    def key_facts(self) -> KeyFacts:
+        """Reads only. Raises CheckFailed when BloFin gives no usable answer after three tries."""
+        try:
+            return self._read(lambda _: _facts(self.api.private_get_user_query_apikey({})), {})
+        except CheckFailed:
+            raise
+        except Exception as error:
+            # The error text can hold BloFin's whole answer, so only its number is passed on.
+            code = re.search(r'"code"\s*:\s*"?(\d+)', str(error))
+            text = type(error).__name__ + (f", BloFin code {code[1]}" if code else "")
+            raise CheckFailed(text) from None
+
+    def refusal(self) -> str | None:
+        if self.demo:  # demo trading stays open to every account on purpose
+            return None
+        try:
+            facts = self.key_facts()
+        except CheckFailed as error:
+            return (
+                f"The check of your BloFin account could not be completed ({error}). This says "
+                "nothing about the account itself. Nothing was traded. Please try again."
+            )
+        found = []
+        if facts.referral != "ours":
+            found.append(
+                "This bot needs a BloFin account opened with the project's link, and BloFin does "
+                f"not show that for this one. The link: {REFERRAL_LINK}"
+            )
+        if not facts.third_party:
+            found.append(f"BloFin refuses orders from an API Transaction key here. {RIGHT_KEY}")
+        return " ".join([*found, "Nothing was traded."]) if found else None
 
     def _pages(self, call: Any, params: dict[str, Any], key: str) -> list[dict[str, Any]]:
         """Newest first. `after` asks for rows older than an id."""
@@ -220,7 +279,8 @@ class Blofin(Exchange):
         except Exception as error:
             for code in WRONG_KEY:
                 if f"'{code}'" in str(error) or f'"{code}"' in str(error):
-                    raise KeyRefused(WRONG_KEY_HELP.format(code)) from error
+                    text = f"BloFin refuses orders from this API key ({code}). {RIGHT_KEY}"
+                    raise KeyRefused(text) from error
             raise
 
     def cancel(self, order: Resting) -> None:

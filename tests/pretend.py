@@ -121,6 +121,9 @@ class BlofinApi:
         # open and volume in contracts are filled with nonsense, so using them would show
         return self.ok([[t, "-1", h, lo, c, "-1", v, "-1", "0"] for t, h, lo, c, v in rows])
 
+    def private_get_user_query_apikey(self, _):
+        return self.ok({"type": 2, "referralCode": "quantumvoidlabs", "parentUid": "0"})
+
     def private_get_account_margin_mode(self, _):
         return self.ok({"marginMode": self.margin})
 

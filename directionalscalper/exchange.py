@@ -4,6 +4,7 @@ Symbols look like BTC-USDT. Amounts are always in coins, positive to buy and neg
 Each exchange has its own file that translates to and from its own words and units.
 """
 
+import logging
 import time
 from abc import ABC, abstractmethod
 from collections.abc import Callable
@@ -84,11 +85,17 @@ class KeyRefused(Exception):
     """The exchange will not take any order from this API key. The text says which key to make."""
 
 
+class CheckFailed(Exception):
+    """The account could not be checked. The text is safe to show: no key, uid or code in it."""
+
+
 class Exchange(ABC):
     name: str
     candles_per_page: int
 
     def __init__(self) -> None:
+        # At debug level ccxt logs the API key and whole answers. That must never happen here.
+        logging.getLogger("ccxt").setLevel(logging.INFO)
         self.steps: dict[str, tuple[Decimal, Decimal]] = {}  # price step, amount step in coins
         self.shorted: set[str] = set()  # one-way mode, and someone holds a short there
 
@@ -104,6 +111,10 @@ class Exchange(ABC):
             except Exception:  # noqa: BLE001
                 time.sleep(wait)
         return call(params)
+
+    def refusal(self) -> str | None:
+        """Why this account may not trade live, asked before anything else. None when it may."""
+        return None
 
     def _refuse_short(self, symbol: str) -> None:
         if symbol in self.shorted:
