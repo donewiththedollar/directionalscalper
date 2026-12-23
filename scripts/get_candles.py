@@ -20,6 +20,7 @@ import requests
 ROOT = Path(__file__).resolve().parents[1]
 BASE = "https://data.binance.vision/data/futures/um"
 MINUTE_MS = 60_000
+DAY_MS = 86_400_000
 
 
 def fetch(url: str) -> np.ndarray | None:
@@ -52,6 +53,20 @@ def months(first: date, last: date) -> list[date]:
     return found
 
 
+def holes(table: np.ndarray, first: date, last: date, name: str) -> list[np.ndarray]:
+    """Some monthly files miss whole days, 26 February 2022 for one. The daily files have them."""
+    days, counts = np.unique(table[:, 0] // DAY_MS, return_counts=True)
+    whole = set(days[counts == DAY_MS // MINUTE_MS])
+    day, found = first, []
+    while day <= last and day.month == first.month:
+        if (day - date(1970, 1, 1)).days not in whole:
+            extra = fetch(f"{BASE}/daily/{name}{day}.zip")
+            if extra is not None:
+                found.append(extra)
+        day += timedelta(days=1)
+    return found
+
+
 def download(symbol: str, first_ms: int, last_ms: int) -> np.ndarray:
     first, last = (datetime.fromtimestamp(t / 1000, UTC).date() for t in (first_ms, last_ms))
     parts = []
@@ -59,7 +74,9 @@ def download(symbol: str, first_ms: int, last_ms: int) -> np.ndarray:
         name = f"klines/{symbol}/1m/{symbol}-1m-"
         table = fetch(f"{BASE}/monthly/{name}{month:%Y-%m}.zip")
         if table is not None:
-            parts.append(table)
+            listed = datetime.fromtimestamp(table[0, 0] / 1000, UTC).date()
+            day = max(month if parts else listed, first)
+            parts += [table, *holes(table, day, last, name)]
             continue
         if not parts and month < last.replace(day=1):
             continue  # not listed yet
@@ -70,6 +87,7 @@ def download(symbol: str, first_ms: int, last_ms: int) -> np.ndarray:
                 parts.append(table)
             day += timedelta(days=1)
     rows = np.concatenate(parts)
+    rows = rows[np.unique(rows[:, 0], return_index=True)[1]]
     return rows[(rows[:, 0] >= first_ms) & (rows[:, 0] <= last_ms)]
 
 
