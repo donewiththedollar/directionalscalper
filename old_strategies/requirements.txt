@@ -9,7 +9,7 @@ requests==2.34.2
 rich==15.0.0
 ta==0.11.0
 streamlit==1.69.0
-plotly==6.9.0
+plotly==7.3.0
 inquirer==3.4.1
 pytz==2026.3.post1
 keyboard==0.13.5
